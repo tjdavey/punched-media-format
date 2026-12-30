@@ -4,7 +4,7 @@ import struct
 import zlib
 
 SIGNATURE = b"\x89PMF\r\n\x1a\n"
-HEADER_SIZE = 40
+HEADER_SIZE = 32
 FLAG_POSITION_1_MOST_SIGNIFICANT = 1
 METADATA_LINE = re.compile(r"[a-z0-9-]+: (?:[^\\]|\\\\|\\n)*")
 
@@ -20,22 +20,20 @@ def check(data):
     Continuous media is returned as a single card.
     """
     require(len(data) >= HEADER_SIZE, "truncated header")
-    major, _minor, flags, bits, columns, frame_count, card_count, meta_size, crc = (
-        struct.unpack("<BBHHHQQII", data[8:HEADER_SIZE]))
+    major, _minor, flags, bits, columns, frame_count, meta_size, crc = (
+        struct.unpack("<BBHHHQII", data[8:HEADER_SIZE]))
     require(data[:8] == SIGNATURE, "bad signature")
     require(major == 1, "unsupported major version")
     require(flags <= FLAG_POSITION_1_MOST_SIGNIFICANT, "unknown flag set")
     require(bits >= 1, "bits per frame is 0")
-    if columns:
-        require(frame_count == card_count * columns, "frame count is not cards * columns")
-    else:
-        require(card_count == 0, "card count set without columns per card")
+    require(columns == 0 or frame_count % columns == 0,
+            "frame count is not a multiple of columns per card")
 
     frame_size = (bits + 7) // 8
     data_start = HEADER_SIZE + meta_size
     expected_size = data_start + frame_count * frame_size
     require(len(data) == expected_size, "file size does not match header")
-    require(zlib.crc32(data[:36] + bytes(4) + data[HEADER_SIZE:]) == crc, "CRC mismatch")
+    require(zlib.crc32(data[:28] + bytes(4) + data[HEADER_SIZE:]) == crc, "CRC mismatch")
     check_metadata(data[HEADER_SIZE:data_start])
 
     def read_frames(offset, count):
@@ -53,7 +51,7 @@ def check(data):
         return [read_frames(data_start, frame_count)]
 
     return [read_frames(data_start + card * columns * frame_size, columns)
-            for card in range(card_count)]
+            for card in range(frame_count // columns)]
 
 
 def check_metadata(raw):

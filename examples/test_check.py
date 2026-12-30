@@ -6,9 +6,9 @@ from pathlib import Path
 from check import check, listing_bytes
 
 
-def build(flags=0, n=5, frames=0, cards=0, meta=b"", data=b"", major=1, columns=0):
+def build(flags=0, n=5, frames=0, meta=b"", data=b"", major=1, columns=0):
     head = b"\x89PMF\r\n\x1a\n" + struct.pack(
-        "<BBHHHQQI", major, 0, flags, n, columns, frames, cards, len(meta))
+        "<BBHHHQI", major, 0, flags, n, columns, frames, len(meta))
     crc = zlib.crc32(head + bytes(4) + meta + data)
     return head + struct.pack("<I", crc) + meta + data
 
@@ -21,15 +21,15 @@ class AcceptTest(unittest.TestCase):
         self.assertEqual(check(build(frames=2, data=b"\x00\x1f")), [[[], [1, 2, 3, 4, 5]]])
 
     def test_card_position_1_least_significant(self):
-        data = build(n=12, frames=1, cards=1, columns=1, data=b"\x09\x00")
+        data = build(n=12, frames=1, columns=1, data=b"\x09\x00")
         self.assertEqual(check(data), [[[1, 4]]])
 
     def test_card_position_1_most_significant(self):
-        data = build(flags=1, n=12, frames=1, cards=1, columns=1, data=b"\x00\x09")
+        data = build(flags=1, n=12, frames=1, columns=1, data=b"\x00\x09")
         self.assertEqual(check(data), [[[1, 4]]])
 
     def test_frames_are_split_into_cards(self):
-        data = build(frames=4, cards=2, columns=2, data=b"\x01\x02\x04\x08")
+        data = build(frames=4, columns=2, data=b"\x01\x02\x04\x08")
         self.assertEqual(check(data), [[[1], [2]], [[3], [4]]])
 
     def test_empty_stack(self):
@@ -55,7 +55,7 @@ class RejectTest(unittest.TestCase):
 
     def test_crc(self):
         good = build()
-        self.rejects(good[:39] + bytes([good[39] ^ 1]), "CRC")
+        self.rejects(good[:31] + bytes([good[31] ^ 1]), "CRC")
 
     def test_major_version(self):
         self.rejects(build(major=2), "version")
@@ -75,14 +75,11 @@ class RejectTest(unittest.TestCase):
     def test_unused_bits_set(self):
         self.rejects(build(frames=1, data=b"\x20"), "unused")
 
-    def test_card_count_without_columns_per_card(self):
-        self.rejects(build(cards=1), "card count")
-
     def test_truncated_second_card(self):
-        self.rejects(build(frames=4, cards=2, columns=2, data=b"\0" * 3), "size")
+        self.rejects(build(frames=4, columns=2, data=b"\0" * 3), "size")
 
-    def test_frame_count_must_equal_cards_times_columns(self):
-        self.rejects(build(frames=3, cards=2, columns=2, data=b"\0" * 3),
+    def test_frame_count_must_be_a_multiple_of_columns(self):
+        self.rejects(build(frames=3, columns=2, data=b"\0" * 3),
                      "frame count")
 
     def test_bad_metadata(self):

@@ -8,9 +8,8 @@
 05 00                     # offset 12: 5 bits per frame
 00 00                     # offset 14: 0 columns per card: continuous media
 07 00 00 00 00 00 00 00   # offset 16: 7 frames
-00 00 00 00 00 00 00 00   # offset 24: no cards
-2f 00 00 00               # offset 32: 47 bytes of metadata
-00 54 da cf               # offset 36: CRC-32
+2f 00 00 00               # offset 24: 47 bytes of metadata
+37 d5 25 6b               # offset 28: CRC-32
 
 # Metadata
 74 69 74 6c 65 3a 20 45 78 61 6d 70 6c 65 20 74 61 70 65 0a  # title: Example tape

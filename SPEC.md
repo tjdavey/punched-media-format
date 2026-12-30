@@ -27,7 +27,7 @@ MUST, MUST NOT, SHOULD and MAY are used as defined in RFC 2119.
 
 | Section | Size |
 |---|---|
-| Header | 40 bytes |
+| Header | 32 bytes |
 | Metadata | Given in the header; may be 0 |
 | Data | Determined by the header |
 
@@ -44,9 +44,8 @@ All multi-byte integers, including frames, are unsigned and little-endian.
 | 12 | 2 | Bits per frame, `N` |
 | 14 | 2 | Columns per card |
 | 16 | 8 | Frame count |
-| 24 | 8 | Card count |
-| 32 | 4 | Metadata length in bytes |
-| 36 | 4 | CRC-32 |
+| 24 | 4 | Metadata length in bytes |
+| 28 | 4 | CRC-32 |
 
 **Signature.** The bytes `89 50 4D 46 0D 0A 1A 0A` (`\x89PMF\r\n\x1A\n`). A
 transfer that alters line endings or strips the high bit will damage it, which
@@ -70,10 +69,9 @@ for continuous media. This field alone determines whether a file has card
 boundaries. All cards in a file have the same number of columns.
 
 **Frame count.** The total number of frames in the file, across all cards if
-there are cards. It MAY be 0. For cards, it MUST equal
-`card count * columns per card`.
-
-**Card count.** The number of cards. It MUST be 0 for continuous media.
+there are cards. It MAY be 0. For cards, it MUST be a
+multiple of the columns per card. The number of cards is
+`frame count / columns per card`.
 
 **CRC-32.** The CRC-32 used by PNG and zlib, computed over the whole file with
 these four bytes taken as zero. It detects accidental corruption. It does not
@@ -190,22 +188,20 @@ If both lists apply, the file MUST include both entries.
 
 A reader MUST reject a file if:
 
-- it is shorter than 40 bytes, or the signature is wrong
+- it is shorter than 32 bytes, or the signature is wrong
 - the major version is not one it supports
 - a reserved flag is not 0
 - the number of bits per frame is 0
-- the columns per card is 0 and the card count is not 0
-- the columns per card is not 0 and the frame count does not equal
-  `card count * columns per card`
-- the file size does not equal 40 + metadata length + data section length
+- the columns per card is not 0 and the frame count is not a multiple of it
+- the file size does not equal 32 + metadata length + data section length
 - the unused bits of a frame are not 0
 - the metadata does not follow section 5
 
 A reader MUST report a CRC-32 mismatch. It MAY then offer to recover what it can.
 
 A reader SHOULD compare the file size with the header before allocating memory
-or reading frames, because a corrupt file can claim very large counts. Size and
-count calculations MUST NOT be allowed to overflow.
+or reading frames, because a corrupt file can claim very large counts. This
+calculation MUST NOT be allowed to overflow.
 
 ## 9. Examples
 

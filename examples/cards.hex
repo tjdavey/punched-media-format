@@ -7,10 +7,9 @@
 01 00                     # offset 10: flags: position 1 most significant
 0c 00                     # offset 12: 12 bits per frame
 03 00                     # offset 14: 3 columns per card
-06 00 00 00 00 00 00 00   # offset 16: 6 frames in total
-02 00 00 00 00 00 00 00   # offset 24: 2 cards
-32 00 00 00               # offset 32: 50 bytes of metadata
-f8 03 fd c9               # offset 36: CRC-32
+06 00 00 00 00 00 00 00   # offset 16: 6 frames, so 2 cards
+32 00 00 00               # offset 24: 50 bytes of metadata
+45 b6 c8 7a               # offset 28: CRC-32
 
 # Metadata
 74 69 74 6c 65 3a 20 45 78 61 6d 70 6c 65 20 63 61 72 64 73 0a  # title: Example cards
