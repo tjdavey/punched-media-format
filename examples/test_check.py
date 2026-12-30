@@ -6,9 +6,9 @@ from pathlib import Path
 from check import check, listing_bytes
 
 
-def build(flags=0, n=5, frames=0, cards=0, meta=b"", data=b"", major=1, reserved=0):
+def build(flags=0, n=5, frames=0, cards=0, meta=b"", data=b"", major=1, columns=0):
     head = b"\x89PMF\r\n\x1a\n" + struct.pack(
-        "<BBHHHQQI", major, 0, flags, n, reserved, frames, cards, len(meta))
+        "<BBHHHQQI", major, 0, flags, n, columns, frames, cards, len(meta))
     crc = zlib.crc32(head + bytes(4) + meta + data)
     return head + struct.pack("<I", crc) + meta + data
 
@@ -21,12 +21,19 @@ class AcceptTest(unittest.TestCase):
         self.assertEqual(check(build(frames=2, data=b"\x00\x1f")), [[[], [1, 2, 3, 4, 5]]])
 
     def test_card_position_1_least_significant(self):
-        data = build(flags=1, n=12, frames=1, cards=1, data=bytes.fromhex("01000900"))
+        data = build(flags=1, n=12, frames=1, cards=1, columns=1, data=b"\x09\x00")
         self.assertEqual(check(data), [[[1, 4]]])
 
     def test_card_position_1_most_significant(self):
-        data = build(flags=3, n=12, frames=1, cards=1, data=bytes.fromhex("01000009"))
+        data = build(flags=3, n=12, frames=1, cards=1, columns=1, data=b"\x00\x09")
         self.assertEqual(check(data), [[[1, 4]]])
+
+    def test_frames_are_split_into_cards(self):
+        data = build(flags=1, frames=4, cards=2, columns=2, data=b"\x01\x02\x04\x08")
+        self.assertEqual(check(data), [[[1], [2]], [[3], [4]]])
+
+    def test_empty_stack(self):
+        self.assertEqual(check(build(flags=1, columns=80)), [])
 
     def test_three_byte_frame(self):
         self.assertEqual(check(build(n=18, frames=1, data=bytes.fromhex("010002"))), [[[1, 18]]])
@@ -56,8 +63,8 @@ class RejectTest(unittest.TestCase):
     def test_reserved_flag(self):
         self.rejects(build(flags=4), "flag")
 
-    def test_reserved_field(self):
-        self.rejects(build(reserved=1), "reserved")
+    def test_columns_without_card_flag(self):
+        self.rejects(build(columns=80), "columns per card")
 
     def test_zero_bits_per_frame(self):
         self.rejects(build(n=0), "bits per frame")
@@ -74,19 +81,15 @@ class RejectTest(unittest.TestCase):
     def test_card_count_without_card_flag(self):
         self.rejects(build(cards=1), "card count")
 
-    def test_empty_card(self):
-        self.rejects(build(flags=1, cards=1, data=b"\x00\x00"), "column count")
+    def test_zero_columns_per_card(self):
+        self.rejects(build(flags=1), "columns per card")
 
     def test_truncated_second_card(self):
-        data = bytes.fromhex("0200000001")
-        self.rejects(build(flags=1, frames=2, cards=2, data=data), "size")
+        self.rejects(build(flags=1, frames=4, cards=2, columns=2, data=b"\0" * 3), "size")
 
-    def test_column_counts_must_sum_to_frame_count(self):
-        # Right total size, but each card's count disagrees with the header.
-        for data in ("0100000000", "0400000000"):
-            with self.subTest(data=data):
-                self.rejects(build(flags=1, frames=3, cards=1, data=bytes.fromhex(data)),
-                             "column count")
+    def test_frame_count_must_equal_cards_times_columns(self):
+        self.rejects(build(flags=1, frames=3, cards=2, columns=2, data=b"\0" * 3),
+                     "frame count")
 
     def test_bad_metadata(self):
         for meta in (b"note: x", b"Note: x\n", b"note:x\n", b"note: \\t\n",
@@ -112,7 +115,7 @@ class ExampleFilesTest(unittest.TestCase):
         self.check_example("tape", [[[], [], [1, 2, 3, 4, 5], [3, 5], [2, 3], [], []]])
 
     def test_cards(self):
-        self.check_example("cards", [[[1, 4], [1, 5], [1, 6]], [[12], []]])
+        self.check_example("cards", [[[1, 4], [1, 5], [1, 6]], [[12], [], [2]]])
 
 
 if __name__ == "__main__":

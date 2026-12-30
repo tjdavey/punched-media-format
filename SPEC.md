@@ -42,7 +42,7 @@ All multi-byte integers, including frames, are unsigned and little-endian.
 | 9 | 1 | Minor version: 0 |
 | 10 | 2 | Flags |
 | 12 | 2 | Bits per frame, `N` |
-| 14 | 2 | Reserved: 0 |
+| 14 | 2 | Columns per card |
 | 16 | 8 | Frame count |
 | 24 | 8 | Card count |
 | 32 | 4 | Metadata length in bytes |
@@ -66,8 +66,12 @@ safely ignore.
 **Bits per frame.** The number of positions in every frame, from 1 to 65535. All
 frames in a file have the same width.
 
+**Columns per card.** The number of frames in every card, from 1 to 65535. All cards
+in a file have the same number of columns. It MUST be 0 for continuous media.
+
 **Frame count.** The total number of frames in the file, across all cards if
-there are cards. It MAY be 0.
+there are cards. It MAY be 0. For cards, it MUST equal
+`card count * columns per card`.
 
 **Card count.** The number of cards. It MUST be 0 for continuous media.
 
@@ -118,13 +122,11 @@ For position `p`, the bit value is:
 - `2^(p - 1)` when position 1 is least significant
 - `2^(N - p)` when position 1 is most significant
 
-**Continuous media.** Frames follow one another with no separators. The data
-section is `frame count * B` bytes long.
+Frames follow one another with no separators, for both continuous media and
+cards. The data section is `frame count * B` bytes long.
 
-**Cards.** Each card is a 2-byte column count, from 1 to 65535, followed by that
-many frames. Cards in a file may have different column counts, which MUST add up
-to the frame count. The data section is `frame count * B + card count * 2` bytes
-long.
+For cards, each run of `columns per card` frames is one card. Counting cards from
+0, card `c` starts `c * columns per card * B` bytes into the data section.
 
 The file ends at the end of the data section.
 
@@ -138,8 +140,11 @@ standard 12-row card, positions 1 to 12 are rows 12, 11, 0, 1, 2, 3, 4, 5, 6, 7,
 8 and 9.
 
 Every column of the card MUST be stored, including blank ones, so a standard
-80-column card always has 80 frames. Column counts differ only when the cards
-themselves differ.
+80-column card always has 80 frames.
+
+A stack that mixes cards of different lengths MUST be split into one file for
+each length. Each file SHOULD have a `note` entry describing where its cards were
+in the original stack.
 
 Cards are stored in the order they were meant to be read, first card first.
 
@@ -187,20 +192,20 @@ A reader MUST reject a file if:
 
 - it is shorter than 40 bytes, or the signature is wrong
 - the major version is not one it supports
-- a reserved flag or the reserved field is not 0
+- a reserved flag is not 0
 - the number of bits per frame is 0
-- the card count is not 0 for continuous media
+- the card count or columns per card is not 0 for continuous media
+- the columns per card is 0 for cards, or the frame count does not equal
+  `card count * columns per card`
 - the file size does not equal 40 + metadata length + data section length
-- a card's column count is 0, or the column counts do not add up to the frame
-  count
 - the unused bits of a frame are not 0
 - the metadata does not follow section 5
 
 A reader MUST report a CRC-32 mismatch. It MAY then offer to recover what it can.
 
 A reader SHOULD compare the file size with the header before allocating memory
-or reading frames, because a corrupt file can claim very large counts. This
-calculation MUST NOT be allowed to overflow.
+or reading frames, because a corrupt file can claim very large counts. Size and
+count calculations MUST NOT be allowed to overflow.
 
 ## 9. Examples
 
@@ -211,13 +216,10 @@ A 12-row column with holes in rows 12 and 1 has holes at positions 1 and 4:
 | Position 1 least significant | `0x009` | `09 00` |
 | Position 1 most significant | `0x900` | `00 09` |
 
-If that column were the only one on a card, and position 1 were least
-significant, the card would be stored as `01 00 09 00`.
-
 Two complete files are provided, each with an annotated listing of every byte.
 Their tape and cards are much shorter than real ones, to keep the listings small:
 
 | File | Listing | Contents |
 |---|---|---|
 | [tape.pmf](examples/tape.pmf) | [tape.hex](examples/tape.hex) | 7 frames of 5-track tape |
-| [cards.pmf](examples/cards.pmf) | [cards.hex](examples/cards.hex) | Two 12-row cards of different lengths |
+| [cards.pmf](examples/cards.pmf) | [cards.hex](examples/cards.hex) | Two 12-row cards of 3 columns each |

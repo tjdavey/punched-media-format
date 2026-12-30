@@ -6,7 +6,7 @@
 00                        # offset  9: minor version 0
 00 00                     # offset 10: flags: continuous, position 1 least significant
 05 00                     # offset 12: 5 bits per frame
-00 00                     # offset 14: reserved
+00 00                     # offset 14: no columns per card
 07 00 00 00 00 00 00 00   # offset 16: 7 frames
 00 00 00 00 00 00 00 00   # offset 24: no cards
 2f 00 00 00               # offset 32: 47 bytes of metadata
