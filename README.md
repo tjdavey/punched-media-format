@@ -17,8 +17,5 @@ data       one frame per tape row or card column, in whole bytes
 - [examples/](examples/) has a sample tape and a sample card stack, each with an
   annotated hex listing.
 
-To check the examples against the specification, using Python 3:
-
-```
-python3 -m unittest discover -s examples -v
-```
+Python tools for checking `.pmf` files are in
+[punched-media-format-tooling](https://github.com/tjdavey/punched-media-format-tooling).
