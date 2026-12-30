@@ -17,6 +17,9 @@ class AcceptTest(unittest.TestCase):
     def test_empty_roll(self):
         self.assertEqual(check(build()), [[]])
 
+    def test_later_minor_version(self):
+        self.assertEqual(check(build(minor=2)), [[]])
+
     def test_continuous_frames(self):
         self.assertEqual(check(build(frames=2, data=b"\x00\x1f")), [[[], [1, 2, 3, 4, 5]]])
 
@@ -57,10 +60,8 @@ class RejectTest(unittest.TestCase):
         good = build()
         self.rejects(good[:31] + bytes([good[31] ^ 1]), "CRC")
 
-    def test_other_versions(self):
-        for major, minor in ((0, 0), (0, 2), (1, 0), (1, 1)):
-            with self.subTest(major=major, minor=minor):
-                self.rejects(build(major=major, minor=minor), "version")
+    def test_major_version(self):
+        self.rejects(build(major=1), "version")
 
     def test_reserved_flag(self):
         self.rejects(build(flags=2), "flag")

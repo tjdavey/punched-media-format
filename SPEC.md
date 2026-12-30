@@ -2,26 +2,34 @@
 
 ## 1. Purpose and scope
 
-PMF preserves the raw data in punched cards and punched tape. A PMF file records
-which hole positions are punched. It does not record or imply what the holes
-mean: character codes, card codes and numeric formats are outside its scope.
+PMF preserves the raw data in punched cards and punched tape, and other types of punched media. A PMF file records
+which hole positions are punched in the physical media.
 
-One file represents one roll of tape or one stack of cards, of any length.
+One file represents one roll of continuous media, or one deck of cards of any length.
 
-PMF does not store images of the media, or the size, shape or spacing of holes.
-It has no built-in compression; files can be compressed externally.
-
-PMF files use the extension `.pmf`. Other formats use this extension too, so
-software MUST identify PMF files by their signature.
+PMF files SHOULD use the extension `.pmf`.
 
 MUST, MUST NOT, SHOULD and MAY are used as defined in RFC 2119.
 
 ## 2. Terms
 
-- **Frame**: one row of holes across a tape, or one column of a card.
-- **Position**: a place in a frame where a hole may be punched. Positions are
-  numbered from 1.
-- **Continuous media**: media without card boundaries, such as tape.
+For consistent terminology, this standard adopts some standardised language to
+refer to aspects of punched media and the format. 
+
+### General 
+- **Position**: A location on a piece of punched media that it was possible to punch as part of the format's data storage.   
+
+### Punch Cards
+- **Card**: A singular card of punched media. Eg. an 80-column punch card, or a jacquard loom card.
+- **Deck**: A group of cards which are related. Eg. a programme on a stack of 80-column punch cards, a string of jacquard loom cards that create a pattern, or a group of edge-punched cards with related data.
+- **Column**: A column of punched data positions on the card.
+- **Row**: A row of punched data positions on the card.
+
+### Continuous Media
+- **Continuous Media**: A piece of media with a long, continuous set of punched data. Eg. punched paper tape, weaving loom patterns.
+- **Track**: A line of data positions running along the length of the media, parallel to its edges. Eg. 5-track paper tape has five tracks. A line of feed holes is not a track.
+- **Frame**: A line of data positions across the width of the media, with one position for each track. For cards, a frame holds one column.
+- **Feed Hole**: A hole used to move or align the media in a machine, which does not hold data. Eg. the sprocket holes in punched paper tape.
 
 ## 3. File layout
 
@@ -31,7 +39,7 @@ MUST, MUST NOT, SHOULD and MAY are used as defined in RFC 2119.
 | Metadata | Given in the header; may be 0 |
 | Data | Determined by the header |
 
-All multi-byte integers, including frames, are unsigned and little-endian.
+All multi-byte integers, including frames, MUST be unsigned and little-endian.
 
 ## 4. Header
 
@@ -51,9 +59,9 @@ All multi-byte integers, including frames, are unsigned and little-endian.
 transfer that alters line endings or strips the high bit will damage it, which
 makes such corruption easy to detect.
 
-**Version.** Versions with major version 0 are drafts, and any of them may change the
-format incompatibly. From version 1.0, a later minor version may only add things
-that earlier readers can safely ignore.
+**Version.** A new minor version MUST be backwards compatible: it may only add things
+that earlier readers can safely ignore. Any other change to the format requires a
+new major version.
 
 **Flags.** Bit 0 is the least significant bit of this field.
 
@@ -105,38 +113,46 @@ Suggested keys:
 | `identifier` | Catalogue or accession number |
 | `capture-date` | Date of capture, in ISO 8601 form |
 | `capture-device` | Equipment or method used |
-| `operator` | Who made the capture |
+| `capture-software` | Software or firmware used to encode the file |
 | `position-1` | Which physical edge is position 1 (section 7) |
 | `frame-order` | How frames are ordered (section 7) |
-| `feed-holes` | Anything notable about the feed holes |
-| `note` | Anything else |
+| `card-order` | How cards are ordered |
+| `notes` | Additional data that may help future users of this data. |
 
 ## 6. Data
 
-Each frame takes `B = ceil(N / 8)` bytes and holds an `N`-bit integer. A set bit
-is a hole and a clear bit is no hole. The unused high bits MUST be 0.
+The data of the Punched Media Format consists of a series of frames of data. Each frame
+MUST consist of one or more positions, each representing a possible punch location in that
+frame on the physical media.
+
+Each frame MUST consist of `B = ceil(N / 8)` bytes holding a bit map of each position in the frame. Where the number
+of positions is not divisible by 8, high bits MUST be padded with clear bits.
+Each bit in the frame MUST:
+- be a set bit if this location on the physical media is a punched hole
+- be a clear bit if there is no hole
+- be a clear bit if it is padding
 
 For position `p`, the bit value is:
 
 - `2^(p - 1)` when position 1 is least significant
 - `2^(N - p)` when position 1 is most significant
 
-Frames follow one another with no separators, for both continuous media and
-cards. The data section is `frame count * B` bytes long.
+Frames MUST follow one another with no separators, for both continuous media and
+cards. The data section MUST be `frame count * B` bytes long.
 
 For cards, each run of `columns per card` frames is one card. Counting cards from
 0, card `c` starts `c * columns per card * B` bytes into the data section.
 
-The file ends at the end of the data section.
+The file MUST end at the end of the data section.
 
-## 7. Physical orientation
+## 7. Physical Translation
 
-### Cards
+### 7.1 Cards
 
 To normalise many different formats, the Punched Media Format defines how the digital representation MUST be
 derived from the punches on a card.
 
-The encoding of cards MUST represent the physical punches on the card as a matrix, and MUST NOT represent
+The encoding of cards MUST represent the physical punches on the card as a series of frames, and MUST NOT represent
 the ordinal or encoded representations of the data. A frame MUST represent a column on the card.
 
 Where standards exist for the orientation of a card format, the card MUST be read from its printed side, top to bottom, left to right in
@@ -156,53 +172,44 @@ oriented identically.
 Every column of the card MUST be stored, including blank ones, so a standard
 80-column card always has 80 frames.
 
-Cards are stored in the order they were meant to be read, first card first.
+Cards SHOULD be stored in the order they were meant to be read in the deck; leader/header card first. If this is
+not known, the order used SHOULD be documented in a `card-order` metadata entry.
 
 A frame is always a full physical column. Cards that arrange characters in tiers
 are not split up: a 96-column card with three tiers of 32 columns and 6 rows is
 stored as 32 frames of 18 bits.
 
-### Tape
+### 7.2 Continuous Media
 
-The feed holes are not a position and are not stored. Position 1 is the
-outermost track on the side of the feed holes that has fewer data tracks.
-Positions count across the tape to the other edge.
+The encoding of continuous media MUST represent the physical punches on the media as a series of frames,
+and MUST NOT represent the ordinal or encoded representations of the data. Each frame in the file MUST represent
+one frame on the media.
 
-There is one frame for each feed hole position, including blank leader and
-trailer. Tape without feed holes at either end is not stored, and SHOULD be
-described in a `note` entry.
+Where feed holes are present in the media, position 1 SHOULD be the outermost track on the side
+of the feed holes that has fewer data tracks (sometimes called the reference
+edge).
 
-Frames are stored starting from the end of the tape that was meant to be read
-first. This is not always the outer end of the roll, because a tape that was not
-rewound after reading has its last frame outermost.
+For media without feed holes, with equal numbers of tracks on each side of the feed holes, or with another
+feed mechanism, the orientation used when capturing the media SHOULD be documented in `position-1`
+and `frame-order` metadata entries.
 
-### Exceptions
+Positions MUST count across the tape to the other edge from position 1.
 
-A file MUST include a `position-1` entry, saying which edge was used, if:
+Feed holes, if present, are not a position and MUST NOT be stored.
 
-- the feed holes do not identify a side, for example because both sides have the
-  same number of tracks
-- the upright orientation of a card is unknown
-- position 1 is not the position this section defines
+There MUST be one frame for each frame of positions on the media, including frames with no holes punched.
 
-A file MUST include a `frame-order` entry, saying which order was used and why,
-if:
+Frames SHOULD be stored from the end of the media that was intended to be read first in its original format - leader 
+first. If this is not known, the order used SHOULD be documented in a frame-order metadata entry.  
 
-- the end of a tape to be read first, the order of a stack, or the left to right
-  direction of a card is unknown
-- that order was assumed, for example from how a tape was wound, and not known
-  from markings, documentation or the data
-- frames or cards are not in the order this section defines
-
-If both lists apply, the file MUST include both entries.
+Blank leader and trailer frames MAY be trimmed from the data.
 
 ## 8. Reading and validating
 
 A reader MUST reject a file if:
 
 - it is shorter than 32 bytes, or the signature is wrong
-- the major version is not one it supports or, if the major version is 0, the
-  minor version is not one it supports
+- the major version is not one it supports
 - a reserved flag is not 0
 - the number of bits per frame is 0
 - the columns per card is not 0 and the frame count is not a multiple of it
