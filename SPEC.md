@@ -200,9 +200,10 @@ Feed holes, if present, are not a position and MUST NOT be stored.
 There MUST be one frame for each frame of positions on the media, including frames with no holes punched.
 
 Frames SHOULD be stored from the end of the media that was intended to be read first in its original format - leader 
-first. If this is not known, the order used SHOULD be documented in a frame-order metadata entry.  
+first. If this is not known, the order used SHOULD be documented in a `frame-order` metadata entry.
 
-Blank leader and trailer frames MAY be trimmed from the data.
+As an exception, blank leader and trailer frames MAY be trimmed from the data. If they are, this SHOULD be
+documented in a `notes` metadata entry.
 
 ## 8. Reading and validating
 
