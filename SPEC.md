@@ -136,7 +136,13 @@ The file ends at the end of the data section.
 View the card with its printed side facing you, in its normal upright
 orientation. Position 1 is the top row, and frames run from left to right. On a
 standard 12-row card, positions 1 to 12 are rows 12, 11, 0, 1, 2, 3, 4, 5, 6, 7,
-8 and 9. Cards are stored from the front of the stack to the back.
+8 and 9.
+
+Every column of the card MUST be stored, including blank ones, so a standard
+80-column card always has 80 frames. Column counts differ only when the cards
+themselves differ.
+
+Cards are stored in the order they were meant to be read, first card first.
 
 A frame is always a full physical column. Cards that arrange characters in tiers
 are not split up: a 96-column card with three tiers of 32 columns and 6 rows is
@@ -146,18 +152,35 @@ stored as 32 frames of 18 bits.
 
 The feed holes are not a position and are not stored. Position 1 is the
 outermost track on the side of the feed holes that has fewer data tracks.
-Positions count across the tape to the other edge. Frames are stored from the
-start of the tape, and include blank leader and trailer.
+Positions count across the tape to the other edge.
+
+There is one frame for each feed hole position, including blank leader and
+trailer. Tape without feed holes at either end is not stored, and SHOULD be
+described in a `note` entry.
+
+Frames are stored starting from the end of the tape that was meant to be read
+first. This is not always the outer end of the roll, because a tape that was not
+rewound after reading has its last frame outermost.
 
 ### Exceptions
 
-The file MUST describe the orientation in `position-1` metadata, `frame-order`
-metadata, or both, if any of these apply:
+A file MUST include a `position-1` entry, saying which edge was used, if:
 
 - the feed holes do not identify a side, for example because both sides have the
   same number of tracks
-- the start of the tape or the upright orientation of the card is unknown
-- the media was captured in some other orientation
+- the upright orientation of a card is unknown
+- position 1 is not the position this section defines
+
+A file MUST include a `frame-order` entry, saying which order was used and why,
+if:
+
+- the end of a tape to be read first, the order of a stack, or the left to right
+  direction of a card is unknown
+- that order was assumed, for example from how a tape was wound, and not known
+  from markings, documentation or the data
+- frames or cards are not in the order this section defines
+
+If both lists apply, the file MUST include both entries.
 
 ## 8. Damage
 
@@ -170,6 +193,14 @@ giving its location and what was done:
 
 Cards, frames and positions are counted from 1. On cards, frames are counted
 within the card.
+
+If part of a card or tape is missing, such as a torn-off end or a gap in a tape:
+
+- when the number of missing frames is known, they MUST be stored as 0
+- when it is not known, no frames are added in their place
+
+In both cases a `damage` entry MUST say where the missing part is and whether
+frames were added for it.
 
 ## 9. Reading and validating
 
@@ -189,7 +220,8 @@ A reader MUST reject a file if:
 A reader MUST report a CRC-32 mismatch. It MAY then offer to recover what it can.
 
 A reader SHOULD compare the file size with the header before allocating memory
-or reading frames, because a corrupt file can claim very large counts.
+or reading frames, because a corrupt file can claim very large counts. This
+calculation MUST NOT be allowed to overflow.
 
 ## 10. Examples
 
@@ -203,7 +235,8 @@ A 12-row column with holes in rows 12 and 1 has holes at positions 1 and 4:
 If that column were the only one on a card, and position 1 were least
 significant, the card would be stored as `01 00 09 00`.
 
-Two complete files are provided, each with an annotated listing of every byte:
+Two complete files are provided, each with an annotated listing of every byte.
+Their tape and cards are much shorter than real ones, to keep the listings small:
 
 | File | Listing | Contents |
 |---|---|---|
