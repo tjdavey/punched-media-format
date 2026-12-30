@@ -1,10 +1,10 @@
-# tape.pmf: a short length of 5-track tape, position 1 least significant.
+# tape.pmf: a short length of 5-track tape.
 
 # Header
 89 50 4d 46 0d 0a 1a 0a   # offset  0: signature
 00                        # offset  8: major version 0
 01                        # offset  9: minor version 1
-00 00                     # offset 10: flags: position 1 least significant
+00 00                     # offset 10: reserved
 05 00                     # offset 12: 5 bits per frame
 00 00                     # offset 14: 0 columns per card: continuous media
 07 00 00 00 00 00 00 00   # offset 16: 7 frames

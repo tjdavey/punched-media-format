@@ -1,15 +1,15 @@
-# cards.pmf: two 12-row cards of 3 columns each, position 1 most significant.
+# cards.pmf: two 12-row cards of 3 columns each.
 
 # Header
 89 50 4d 46 0d 0a 1a 0a   # offset  0: signature
 00                        # offset  8: major version 0
 01                        # offset  9: minor version 1
-01 00                     # offset 10: flags: position 1 most significant
+00 00                     # offset 10: reserved
 0c 00                     # offset 12: 12 bits per frame
 03 00                     # offset 14: 3 columns per card
 06 00 00 00 00 00 00 00   # offset 16: 6 frames, so 2 cards
 32 00 00 00               # offset 24: 50 bytes of metadata
-ae 58 fd eb               # offset 28: CRC-32
+07 6d 72 23               # offset 28: CRC-32
 
 # Metadata
 74 69 74 6c 65 3a 20 45 78 61 6d 70 6c 65 20 63 61 72 64 73 0a  # title: Example cards
@@ -17,10 +17,10 @@ ae 58 fd eb               # offset 28: CRC-32
 
 # Data: two bytes per frame
 # Card 1
-00 09   # frame 1: 0x900, positions 1, 4 (rows 12, 1)
-80 08   # frame 2: 0x880, positions 1, 5 (rows 12, 2)
-40 08   # frame 3: 0x840, positions 1, 6 (rows 12, 3)
+09 00   # frame 1: 0x009, positions 1, 4 (rows 12, 1)
+11 00   # frame 2: 0x011, positions 1, 5 (rows 12, 2)
+21 00   # frame 3: 0x021, positions 1, 6 (rows 12, 3)
 # Card 2
-01 00   # frame 1: 0x001, position 12 (row 9)
+00 08   # frame 1: 0x800, position 12 (row 9)
 00 00   # frame 2: no holes
-00 04   # frame 3: 0x400, position 2 (row 11)
+02 00   # frame 3: 0x002, position 2 (row 11)
