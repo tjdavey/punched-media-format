@@ -20,10 +20,10 @@ def check(data):
     Continuous media is returned as a single card.
     """
     require(len(data) >= HEADER_SIZE, "truncated header")
-    major, _minor, flags, bits, columns, frame_count, meta_size, crc = (
+    major, minor, flags, bits, columns, frame_count, meta_size, crc = (
         struct.unpack("<BBHHHQII", data[8:HEADER_SIZE]))
     require(data[:8] == SIGNATURE, "bad signature")
-    require(major == 1, "unsupported major version")
+    require((major, minor) == (0, 1), "unsupported version")
     require(flags <= FLAG_POSITION_1_MOST_SIGNIFICANT, "unknown flag set")
     require(bits >= 1, "bits per frame is 0")
     require(columns == 0 or frame_count % columns == 0,

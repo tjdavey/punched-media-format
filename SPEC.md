@@ -1,4 +1,4 @@
-# Punched Media Format (PMF) 1.0
+# Punched Media Format (PMF) 0.1
 
 ## 1. Purpose and scope
 
@@ -38,8 +38,8 @@ All multi-byte integers, including frames, are unsigned and little-endian.
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 8 | Signature |
-| 8 | 1 | Major version: 1 |
-| 9 | 1 | Minor version: 0 |
+| 8 | 1 | Major version: 0 |
+| 9 | 1 | Minor version: 1 |
 | 10 | 2 | Flags |
 | 12 | 2 | Bits per frame, `N` |
 | 14 | 2 | Columns per card |
@@ -51,8 +51,9 @@ All multi-byte integers, including frames, are unsigned and little-endian.
 transfer that alters line endings or strips the high bit will damage it, which
 makes such corruption easy to detect.
 
-**Version.** A later minor version may only add things that earlier readers can
-safely ignore.
+**Version.** Versions with major version 0 are drafts, and any of them may change the
+format incompatibly. From version 1.0, a later minor version may only add things
+that earlier readers can safely ignore.
 
 **Flags.** Bit 0 is the least significant bit of this field.
 
@@ -132,17 +133,28 @@ The file ends at the end of the data section.
 
 ### Cards
 
-View the card with its printed side facing you, in its normal upright
-orientation. Position 1 is the top row, and frames run from left to right. On a
-standard 12-row card, positions 1 to 12 are rows 12, 11, 0, 1, 2, 3, 4, 5, 6, 7,
-8 and 9.
+To normalise many different formats, the Punched Media Format defines how the digital representation MUST be
+derived from the punches on a card.
+
+The encoding of cards MUST represent the physical punches on the card as a matrix, and MUST NOT represent
+the ordinal or encoded representations of the data. A frame MUST represent a column on the card.
+
+Where standards exist for the orientation of a card format, the card MUST be read from its printed side, top to bottom, left to right in
+that orientation. Where other ordinal systems are in use on cards, these MUST be disregarded when numbering positions:
+e.g. on IBM 80-column cards, positions 1 to 12 of a frame MUST represent rows 12, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8 and 9,
+in that order.
+
+Cards without an orientation convention, but with ordinal column or row numbers printed on the card, MUST be oriented
+with these facing front and the lowest column number on the left or, if only row numbers are printed, the lowest row
+number at the top. Cards with other printing but no ordinal numbers MUST be oriented printing-up, in the correct
+orientation for the printed script. For cards with no orientation convention and no printing, the orientation used when
+capturing the cards SHOULD be documented in `position-1` and `frame-order` metadata entries.
+
+All cards in a file MUST have the same number of columns and the same number of positions per column, and MUST be
+oriented identically.
 
 Every column of the card MUST be stored, including blank ones, so a standard
 80-column card always has 80 frames.
-
-A stack that mixes cards of different lengths MUST be split into one file for
-each length. Each file SHOULD have a `note` entry describing where its cards were
-in the original stack.
 
 Cards are stored in the order they were meant to be read, first card first.
 
@@ -189,7 +201,8 @@ If both lists apply, the file MUST include both entries.
 A reader MUST reject a file if:
 
 - it is shorter than 32 bytes, or the signature is wrong
-- the major version is not one it supports
+- the major version is not one it supports or, if the major version is 0, the
+  minor version is not one it supports
 - a reserved flag is not 0
 - the number of bits per frame is 0
 - the columns per card is not 0 and the frame count is not a multiple of it

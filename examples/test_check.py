@@ -6,9 +6,9 @@ from pathlib import Path
 from check import check, listing_bytes
 
 
-def build(flags=0, n=5, frames=0, meta=b"", data=b"", major=1, columns=0):
+def build(flags=0, n=5, frames=0, meta=b"", data=b"", major=0, minor=1, columns=0):
     head = b"\x89PMF\r\n\x1a\n" + struct.pack(
-        "<BBHHHQI", major, 0, flags, n, columns, frames, len(meta))
+        "<BBHHHQI", major, minor, flags, n, columns, frames, len(meta))
     crc = zlib.crc32(head + bytes(4) + meta + data)
     return head + struct.pack("<I", crc) + meta + data
 
@@ -57,8 +57,10 @@ class RejectTest(unittest.TestCase):
         good = build()
         self.rejects(good[:31] + bytes([good[31] ^ 1]), "CRC")
 
-    def test_major_version(self):
-        self.rejects(build(major=2), "version")
+    def test_other_versions(self):
+        for major, minor in ((0, 0), (0, 2), (1, 0), (1, 1)):
+            with self.subTest(major=major, minor=minor):
+                self.rejects(build(major=major, minor=minor), "version")
 
     def test_reserved_flag(self):
         self.rejects(build(flags=2), "flag")
