@@ -4,13 +4,13 @@
 89 50 4d 46 0d 0a 1a 0a   # offset  0: signature
 01                        # offset  8: major version 1
 00                        # offset  9: minor version 0
-03 00                     # offset 10: flags: cards, position 1 most significant
+01 00                     # offset 10: flags: position 1 most significant
 0c 00                     # offset 12: 12 bits per frame
 03 00                     # offset 14: 3 columns per card
 06 00 00 00 00 00 00 00   # offset 16: 6 frames in total
 02 00 00 00 00 00 00 00   # offset 24: 2 cards
 32 00 00 00               # offset 32: 50 bytes of metadata
-9a 45 c9 e9               # offset 36: CRC-32
+f8 03 fd c9               # offset 36: CRC-32
 
 # Metadata
 74 69 74 6c 65 3a 20 45 78 61 6d 70 6c 65 20 63 61 72 64 73 0a  # title: Example cards

@@ -59,15 +59,15 @@ safely ignore.
 
 | Bit | Name | 0 | 1 |
 |---|---|---|---|
-| 0 | Card boundaries | Continuous media | Cards |
-| 1 | Bit order | Position 1 is the least significant bit of the frame | Position 1 is the most significant of the frame's `N` bits |
-| 2-15 | Reserved | Required | Not allowed |
+| 0 | Bit order | Position 1 is the least significant bit of the frame | Position 1 is the most significant of the frame's `N` bits |
+| 1-15 | Reserved | Required | Not allowed |
 
 **Bits per frame.** The number of positions in every frame, from 1 to 65535. All
 frames in a file have the same width.
 
-**Columns per card.** The number of frames in every card, from 1 to 65535. All cards
-in a file have the same number of columns. It MUST be 0 for continuous media.
+**Columns per card.** The number of frames in every card, from 1 to 65535, or 0
+for continuous media. This field alone determines whether a file has card
+boundaries. All cards in a file have the same number of columns.
 
 **Frame count.** The total number of frames in the file, across all cards if
 there are cards. It MAY be 0. For cards, it MUST equal
@@ -194,8 +194,8 @@ A reader MUST reject a file if:
 - the major version is not one it supports
 - a reserved flag is not 0
 - the number of bits per frame is 0
-- the card count or columns per card is not 0 for continuous media
-- the columns per card is 0 for cards, or the frame count does not equal
+- the columns per card is 0 and the card count is not 0
+- the columns per card is not 0 and the frame count does not equal
   `card count * columns per card`
 - the file size does not equal 40 + metadata length + data section length
 - the unused bits of a frame are not 0

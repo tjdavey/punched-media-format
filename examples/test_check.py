@@ -21,19 +21,19 @@ class AcceptTest(unittest.TestCase):
         self.assertEqual(check(build(frames=2, data=b"\x00\x1f")), [[[], [1, 2, 3, 4, 5]]])
 
     def test_card_position_1_least_significant(self):
-        data = build(flags=1, n=12, frames=1, cards=1, columns=1, data=b"\x09\x00")
+        data = build(n=12, frames=1, cards=1, columns=1, data=b"\x09\x00")
         self.assertEqual(check(data), [[[1, 4]]])
 
     def test_card_position_1_most_significant(self):
-        data = build(flags=3, n=12, frames=1, cards=1, columns=1, data=b"\x00\x09")
+        data = build(flags=1, n=12, frames=1, cards=1, columns=1, data=b"\x00\x09")
         self.assertEqual(check(data), [[[1, 4]]])
 
     def test_frames_are_split_into_cards(self):
-        data = build(flags=1, frames=4, cards=2, columns=2, data=b"\x01\x02\x04\x08")
+        data = build(frames=4, cards=2, columns=2, data=b"\x01\x02\x04\x08")
         self.assertEqual(check(data), [[[1], [2]], [[3], [4]]])
 
     def test_empty_stack(self):
-        self.assertEqual(check(build(flags=1, columns=80)), [])
+        self.assertEqual(check(build(columns=80)), [])
 
     def test_three_byte_frame(self):
         self.assertEqual(check(build(n=18, frames=1, data=bytes.fromhex("010002"))), [[[1, 18]]])
@@ -61,10 +61,7 @@ class RejectTest(unittest.TestCase):
         self.rejects(build(major=2), "version")
 
     def test_reserved_flag(self):
-        self.rejects(build(flags=4), "flag")
-
-    def test_columns_without_card_flag(self):
-        self.rejects(build(columns=80), "columns per card")
+        self.rejects(build(flags=2), "flag")
 
     def test_zero_bits_per_frame(self):
         self.rejects(build(n=0), "bits per frame")
@@ -78,17 +75,14 @@ class RejectTest(unittest.TestCase):
     def test_unused_bits_set(self):
         self.rejects(build(frames=1, data=b"\x20"), "unused")
 
-    def test_card_count_without_card_flag(self):
+    def test_card_count_without_columns_per_card(self):
         self.rejects(build(cards=1), "card count")
 
-    def test_zero_columns_per_card(self):
-        self.rejects(build(flags=1), "columns per card")
-
     def test_truncated_second_card(self):
-        self.rejects(build(flags=1, frames=4, cards=2, columns=2, data=b"\0" * 3), "size")
+        self.rejects(build(frames=4, cards=2, columns=2, data=b"\0" * 3), "size")
 
     def test_frame_count_must_equal_cards_times_columns(self):
-        self.rejects(build(flags=1, frames=3, cards=2, columns=2, data=b"\0" * 3),
+        self.rejects(build(frames=3, cards=2, columns=2, data=b"\0" * 3),
                      "frame count")
 
     def test_bad_metadata(self):

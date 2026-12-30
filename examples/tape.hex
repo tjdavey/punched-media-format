@@ -4,9 +4,9 @@
 89 50 4d 46 0d 0a 1a 0a   # offset  0: signature
 01                        # offset  8: major version 1
 00                        # offset  9: minor version 0
-00 00                     # offset 10: flags: continuous, position 1 least significant
+00 00                     # offset 10: flags: position 1 least significant
 05 00                     # offset 12: 5 bits per frame
-00 00                     # offset 14: no columns per card
+00 00                     # offset 14: 0 columns per card: continuous media
 07 00 00 00 00 00 00 00   # offset 16: 7 frames
 00 00 00 00 00 00 00 00   # offset 24: no cards
 2f 00 00 00               # offset 32: 47 bytes of metadata

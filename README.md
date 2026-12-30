@@ -8,7 +8,7 @@ code or none.
 A `.pmf` file holds one roll of tape or one stack of cards, of any length:
 
 ```
-header     bits per frame, card boundaries, bit order, counts, CRC-32
+header     bits per frame, columns per card, bit order, counts, CRC-32
 metadata   key: value text describing the original media
 data       one frame per tape row or card column, in whole bytes
 ```

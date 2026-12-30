@@ -5,8 +5,7 @@ import zlib
 
 SIGNATURE = b"\x89PMF\r\n\x1a\n"
 HEADER_SIZE = 40
-FLAG_CARDS = 1
-FLAG_POSITION_1_MOST_SIGNIFICANT = 2
+FLAG_POSITION_1_MOST_SIGNIFICANT = 1
 METADATA_LINE = re.compile(r"[a-z0-9-]+: (?:[^\\]|\\\\|\\n)*")
 
 
@@ -23,17 +22,14 @@ def check(data):
     require(len(data) >= HEADER_SIZE, "truncated header")
     major, _minor, flags, bits, columns, frame_count, card_count, meta_size, crc = (
         struct.unpack("<BBHHHQQII", data[8:HEADER_SIZE]))
-    has_cards = bool(flags & FLAG_CARDS)
     require(data[:8] == SIGNATURE, "bad signature")
     require(major == 1, "unsupported major version")
-    require(flags <= 3, "unknown flag set")
+    require(flags <= FLAG_POSITION_1_MOST_SIGNIFICANT, "unknown flag set")
     require(bits >= 1, "bits per frame is 0")
-    if has_cards:
-        require(columns >= 1, "columns per card is 0")
+    if columns:
         require(frame_count == card_count * columns, "frame count is not cards * columns")
     else:
-        require(card_count == 0, "card count set without card boundaries")
-        require(columns == 0, "columns per card set without card boundaries")
+        require(card_count == 0, "card count set without columns per card")
 
     frame_size = (bits + 7) // 8
     data_start = HEADER_SIZE + meta_size
@@ -53,7 +49,7 @@ def check(data):
             frames.append(holes)
         return frames
 
-    if not has_cards:
+    if not columns:
         return [read_frames(data_start, frame_count)]
 
     return [read_frames(data_start + card * columns * frame_size, columns)
