@@ -1,0 +1,26 @@
+# tape.pmf: a short length of 5-track tape, position 1 least significant.
+
+# Header
+89 50 4d 46 0d 0a 1a 0a   # offset  0: signature
+01                        # offset  8: major version 1
+00                        # offset  9: minor version 0
+00 00                     # offset 10: flags: continuous, position 1 least significant
+05 00                     # offset 12: 5 bits per frame
+00 00                     # offset 14: reserved
+07 00 00 00 00 00 00 00   # offset 16: 7 frames
+00 00 00 00 00 00 00 00   # offset 24: no cards
+2f 00 00 00               # offset 32: 47 bytes of metadata
+00 54 da cf               # offset 36: CRC-32
+
+# Metadata
+74 69 74 6c 65 3a 20 45 78 61 6d 70 6c 65 20 74 61 70 65 0a  # title: Example tape
+6d 65 64 69 75 6d 3a 20 35 2d 74 72 61 63 6b 20 70 61 70 65 72 20 74 61 70 65 0a  # medium: 5-track paper tape
+
+# Data: one byte per frame
+00   # frame 1: blank leader
+00   # frame 2: blank leader
+1f   # frame 3: positions 1, 2, 3, 4, 5
+14   # frame 4: positions 3, 5
+06   # frame 5: positions 2, 3
+00   # frame 6: blank trailer
+00   # frame 7: blank trailer

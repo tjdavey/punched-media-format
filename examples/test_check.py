@@ -1,6 +1,7 @@
 import struct
 import unittest
 import zlib
+from pathlib import Path
 
 from check import check, listing_bytes
 
@@ -97,6 +98,21 @@ class RejectTest(unittest.TestCase):
 class ListingTest(unittest.TestCase):
     def test_comments_are_ignored(self):
         self.assertEqual(listing_bytes("00 1F # two\n# none\n14\n"), b"\x00\x1f\x14")
+
+
+class ExampleFilesTest(unittest.TestCase):
+    def check_example(self, name, holes):
+        folder = Path(__file__).parent
+        data = (folder / f"{name}.pmf").read_bytes()
+        listing = (folder / f"{name}.hex").read_text(encoding="utf-8")
+        self.assertEqual(listing_bytes(listing), data)
+        self.assertEqual(check(data), holes)
+
+    def test_tape(self):
+        self.check_example("tape", [[[], [], [1, 2, 3, 4, 5], [3, 5], [2, 3], [], []]])
+
+    def test_cards(self):
+        self.check_example("cards", [[[1, 4], [1, 5], [1, 6]], [[12], []]])
 
 
 if __name__ == "__main__":
