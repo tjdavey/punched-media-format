@@ -106,7 +106,6 @@ Suggested keys:
 | `position-1` | Which physical edge is position 1 (section 7) |
 | `frame-order` | How frames are ordered (section 7) |
 | `feed-holes` | Anything notable about the feed holes |
-| `damage` | A damaged or doubtful area (section 8) |
 | `note` | Anything else |
 
 ## 6. Data
@@ -182,27 +181,7 @@ if:
 
 If both lists apply, the file MUST include both entries.
 
-## 8. Damage
-
-Each position holds one bit, so a file cannot mark a position as unreadable in
-the data. Doubtful positions MUST be stored as the best available reading, or as
-0 if there is none. Each affected area SHOULD be described by a `damage` entry
-giving its location and what was done:
-
-    damage: card 3, frames 10-12, positions 1-4: torn, read as unpunched
-
-Cards, frames and positions are counted from 1. On cards, frames are counted
-within the card.
-
-If part of a card or tape is missing, such as a torn-off end or a gap in a tape:
-
-- when the number of missing frames is known, they MUST be stored as 0
-- when it is not known, no frames are added in their place
-
-In both cases a `damage` entry MUST say where the missing part is and whether
-frames were added for it.
-
-## 9. Reading and validating
+## 8. Reading and validating
 
 A reader MUST reject a file if:
 
@@ -223,7 +202,7 @@ A reader SHOULD compare the file size with the header before allocating memory
 or reading frames, because a corrupt file can claim very large counts. This
 calculation MUST NOT be allowed to overflow.
 
-## 10. Examples
+## 9. Examples
 
 A 12-row column with holes in rows 12 and 1 has holes at positions 1 and 4:
 
@@ -241,4 +220,4 @@ Their tape and cards are much shorter than real ones, to keep the listings small
 | File | Listing | Contents |
 |---|---|---|
 | [tape.pmf](examples/tape.pmf) | [tape.hex](examples/tape.hex) | 7 frames of 5-track tape |
-| [cards.pmf](examples/cards.pmf) | [cards.hex](examples/cards.hex) | Two 12-row cards of different lengths, with a damage entry |
+| [cards.pmf](examples/cards.pmf) | [cards.hex](examples/cards.hex) | Two 12-row cards of different lengths |

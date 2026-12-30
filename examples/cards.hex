@@ -9,13 +9,12 @@
 00 00                     # offset 14: reserved
 05 00 00 00 00 00 00 00   # offset 16: 5 frames in total
 02 00 00 00 00 00 00 00   # offset 24: 2 cards
-72 00 00 00               # offset 32: 114 bytes of metadata
-5d c9 1b 88               # offset 36: CRC-32
+32 00 00 00               # offset 32: 50 bytes of metadata
+46 d8 51 cc               # offset 36: CRC-32
 
 # Metadata
 74 69 74 6c 65 3a 20 45 78 61 6d 70 6c 65 20 63 61 72 64 73 0a  # title: Example cards
 6d 65 64 69 75 6d 3a 20 31 32 2d 72 6f 77 20 70 75 6e 63 68 65 64 20 63 61 72 64 73 0a  # medium: 12-row punched cards
-64 61 6d 61 67 65 3a 20 63 61 72 64 20 32 2c 20 66 72 61 6d 65 20 32 2c 20 70 6f 73 69 74 69 6f 6e 73 20 31 2d 33 3a 20 74 6f 72 6e 2c 20 72 65 61 64 20 61 73 20 75 6e 70 75 6e 63 68 65 64 0a  # damage: card 2, frame 2, positions 1-3: torn, read as unpunched
 
 # Data: two bytes per frame
 03 00   # card 1: 3 columns
